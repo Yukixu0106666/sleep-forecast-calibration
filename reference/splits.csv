@@ -1,0 +1,7 @@
+outcome,split,n,participants,first,last
+duration,train,963,15,2019-11-01,2020-01-30
+duration,calibration,297,13,2020-01-31,2020-02-29
+duration,test,269,13,2020-03-01,2020-03-31
+quality,train,692,15,2019-11-02,2020-01-30
+quality,calibration,223,13,2020-01-31,2020-02-29
+quality,test,170,13,2020-03-01,2020-03-29
