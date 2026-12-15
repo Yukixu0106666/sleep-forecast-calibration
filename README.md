@@ -63,6 +63,3 @@ Respect the original data providers’ terms. Raw records and individual predict
 
 Generated files go to `outputs/`. The program checks all eight aggregate CSV files against `reference/` with numerical tolerances. Keep the generated cohort, per-participant summaries and predictions private.
 
-## AI assistance
-
-ChatGPT and Codex assisted with experimental design, implementation, execution, figure generation, analysis and documentation. The report describes the project motivation, interpretation and limitations.
