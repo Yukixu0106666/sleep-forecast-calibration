@@ -1,0 +1,19 @@
+\begin{table}[htbp]
+\centering\small
+\caption{Prediction intervals with an 80 percent target. Width and score are in minutes. Gap is the average absolute difference between each participant’s coverage and 80 percent, in percentage points.}
+\label{tab:transfer}
+\begin{tabular}{lrrrr}
+\toprule
+Model and interval & Coverage & Width & Score & Gap\\
+\midrule
+PMData offsets, fixed & 85.9\% & 186.8 & 258.3 & 9.9\\
+PMData offsets, local & 87.0\% & 194.5 & 256.8 & 8.8\\
+PMData offsets, static shrinkage & 88.8\% & 190.7 & 253.6 & 10.5\\
+PMData offsets, rolling shrinkage & 87.0\% & 185.4 & 252.7 & 9.2\\
+PMData shared features, fixed & 85.5\% & 178.4 & 255.8 & 9.8\\
+LifeSnaps, fixed & 76.7\% & 178.4 & 320.3 & 12.7\\
+LifeSnaps, rolling local & 80.4\% & 210.9 & 324.0 & 8.0\\
+LifeSnaps, rolling shrinkage & 80.2\% & 198.2 & 316.2 & 7.7\\
+\bottomrule
+\end{tabular}
+\end{table}

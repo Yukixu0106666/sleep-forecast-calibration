@@ -1,0 +1,18 @@
+\begin{table}[htbp]
+\centering\small
+\caption{PMData test results for 269 nights with duration and 170 with ratings. All classifiers use Platt scaling. Within AUC uses pairs of nights from the same person.}
+\label{tab:models}
+\begin{tabular}{lrrrr}
+\toprule
+Inputs and fit & MAE (min) & Brier & AUC & Within AUC\\
+\midrule
+History + weekend & 52.75 & 0.1893 & 0.753 & 0.444\\
+History + weekend + offsets & 50.95 & 0.1909 & 0.728 & 0.446\\
+All inputs & 53.93 & 0.1992 & 0.715 & 0.455\\
+All inputs + offsets & 51.96 & 0.1883 & 0.737 & 0.481\\
+All inputs, separate fits & 63.61 & 0.1985 & 0.716 & 0.459\\
+History + weekend, unseen user & 53.69 & 0.1953 & 0.741 & 0.469\\
+All inputs, unseen user & 57.46 & 0.2221 & 0.587 & 0.465\\
+\bottomrule
+\end{tabular}
+\end{table}

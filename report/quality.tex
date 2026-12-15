@@ -1,0 +1,17 @@
+\begin{table}[htbp]
+\centering\small
+\caption{Good-sleep probabilities for the 170 rated test nights. All calibration methods use the same history classifier. Expected calibration error (ECE) uses five equal-width bins.}
+\label{tab:quality}
+\begin{tabular}{lrrrr}
+\toprule
+Method & Brier & Log loss & ECE & AUC\\
+\midrule
+Personal frequency & 0.1760 & 0.5111 & 0.0693 & 0.779\\
+Raw logistic & 0.1906 & 0.5530 & 0.1087 & 0.753\\
+Platt & 0.1893 & 0.5511 & 0.0730 & 0.753\\
+Isotonic & 0.1817 & 0.7046 & 0.0533 & 0.759\\
+Beta & 0.1836 & 0.5363 & 0.0678 & 0.753\\
+Personal calibration offsets & 0.1739 & 0.5021 & 0.0393 & 0.768\\
+\bottomrule
+\end{tabular}
+\end{table}

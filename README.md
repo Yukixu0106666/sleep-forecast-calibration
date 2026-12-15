@@ -2,7 +2,7 @@
 
 **Personalized Sleep Duration and Quality Prediction with Uncertainty Calibration**
 
-[Read the full project report (PDF)](SleepTracker-Report-GitHub.pdf)
+[Read the report (PDF)](SleepTracker-Report-GitHub.pdf) · [LaTeX source](report/project.tex) · [Build instructions](report/README.md)
 
 This repository reproduces the sleep forecasting experiments in the report. Each PMData forecast uses information available by 18:00 in Oslo. The two outcomes are Fitbit minutes asleep that night and a next-morning self-rating of 4 or 5 out of 5. A separate LifeSnaps experiment tests next-date duration because its daily table lacks the same episode-level timing and subjective rating.
 

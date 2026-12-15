@@ -1,0 +1,214 @@
+\documentclass{article}
+\usepackage[nonatbib]{project}
+% Declare the shared theorem counter before cleveref and thmtools load.
+% This avoids a duplicate counter on TeX Live 2026.
+\usepackage{amsmath,amsthm}
+\newtheorem{theorem}{Theorem}
+\newtheorem{axiom}[theorem]{Axiom}
+\newtheorem{claim}[theorem]{Claim}
+\usepackage{watml}
+
+\usepackage[normalem]{ulem}
+\usepackage{setspace}
+% use Times
+\usepackage{times}
+% For figures
+\usepackage{graphicx} % more modern
+
+% path to figure folder
+\graphicspath{{./fig/}}
+
+% bib file for references
+\addbibresource{references.bib}
+
+\usepackage{placeins}
+\hypersetup{hidelinks,pdfauthor={Yuki Xu},pdftitle={Beyond Population-Level Accuracy: Personalized Sleep Duration and Quality Prediction with Uncertainty Calibration}}
+
+\title{Beyond Population-Level Accuracy\\[3pt]
+{\large Personalized Sleep Duration and Quality Prediction\\with Uncertainty Calibration}}
+\author{Yuki Xu \quad 21235342\\
+University of Waterloo}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+At 18:00, how much can a sleep tracker tell someone about the coming night? I used PMData to predict minutes asleep and the probability of a morning rating of 4 or 5 out of 5. Across 269 test nights, a model with shared slopes and personal intercepts reduced mean absolute error from 52.75 to 50.95 minutes. Its error was within half an hour on 39.8\% of nights. On 170 rated nights, personal calibration improved the Brier score from 0.1893 to 0.1739, close to the 0.1760 achieved by recent personal frequency. The classifier struggled to rank nights for the same person. In a separate duration analysis on LifeSnaps, adjusting interval widths using each person's past errors raised coverage from 76.7\% to 80.2\% while adding 19.8 minutes of width. Neither dataset measures how people respond to seeing a forecast. \par\noindent Code and replication instructions are available at\\
+{\small\url{https://github.com/Yukixu0106666/sleep-forecast-calibration}}.
+\end{abstract}
+
+\section{Introduction}
+
+I started building SleepTracker because my mum has struggled with insomnia for a couple years. What stayed with me was how early a difficult night could begin. Even before bedtime, worrying about being unable to sleep seemed to make falling asleep harder. I wanted my family member to feel that even if tonight went badly, there would still be something they could do.
+
+I originally imagined pairing a low forecast with a suggestion the user could act on that evening. But what would it feel like to open the app and read ``five hours''? For someone already worried about sleep, that number might sound like a verdict. I do not know whether seeing it would reassure them or make them more anxious. Before testing that question, I wanted to know how much confidence the forecast deserved.
+
+Even a model that gets people's usual ratings right may tell them little about tonight. In March, one PMData participant rated none of 20 nights above 3, while another rated 12 of 24 above 3. A classifier could distinguish these two people while giving each the same prediction every evening. I therefore compared the forecasts with each person's recent history and checked how often the classifier ranked two nights for the same person correctly.
+
+\section{Related work}
+
+\textcite{sakal} predicted sleep efficiency four to eight hours before sleep onset. Setting the forecast at 18:00 avoids having to estimate bedtime first. I chose duration and self-rated quality as separate outcomes because someone can sleep for a long time and still feel they slept poorly.
+
+Split conformal regression uses errors from a calibration sample to set the width of a prediction interval \parencite{lei}. With few observations per class, \textcite{ding} pooled information across classes for classification. In SleepTracker, the scarce observations are past errors for each user. I tested how much a personal error quantile could borrow from the cohort when setting an interval for the next night.
+
+\section{Data and timing}
+
+\subsection{Defining a night in PMData}
+
+PMData pairs Fitbit sleep records with self-reports from PMSys \parencite{pmdata}. I assigned each night to the date of the 18:00 forecast in Oslo local time. A main sleep episode starting at 00:30 on Tuesday, for example, belonged to Monday evening's forecast.
+
+I kept nights with a single main episode starting between 18:00 and 05:59 the following morning. Recorded sleep had to be positive and could exceed elapsed time by at most one minute to allow for rounding. I also required a completed sleep record for the previous night. Fifteen of the 16 participants in the public files met these criteria at least once, contributing 1,529 nights.
+
+For 1,085 nights, the participant also reported sleep quality after waking. I used the first valid report from 05:00 to just before 18:00 the next day. Ratings of 4 or 5 counted as good sleep. Nights without a rating contributed only to the duration analysis.
+
+\input{split-table}
+
+\subsection{Training, calibration and testing}
+
+I used the same dates for everyone. Training ended at 18:00 on January 31, 2020, and calibration ended at 18:00 on March 1. At each boundary I excluded earlier forecasts whose outcomes had yet to arrive. The March test included 13 participants. I kept the fitted regression coefficients fixed and updated each person's history as new records arrived.
+
+\subsection{Information available at 18:00}
+
+The history model used the past seven nights of sleep and ratings, plus a weekend indicator. The full model added weekday cycles, the previous night's bedtime, sleep efficiency, time awake and minutes in deep and REM sleep. A daytime survey supplied fatigue, stress, mood, soreness and readiness on 1,140 days.
+
+Daily features used the previous day's resting heart rate, its deviation from the seven-day mean, and minutes of moderate or vigorous activity. Resting heart rate was available on 1,263 days. I summed steps logged before 18:00 and included the number of entries because a low total could reflect missing records. I used a calorie total only when at least 720 minute records were available by the cutoff.
+
+\subsection{LifeSnaps}
+
+The LifeSnaps daily table contained 7,410 records from 71 participants \parencite{life}. Requiring 1 to 1,440 minutes asleep on two consecutive dates left 3,114 forecast dates from 63 people. The daily table lacks exact episode times and a matching quality question. I could therefore test next-day duration, but could not reconstruct the 18:00 cutoff or validate self-rated quality in this cohort.
+
+\section{Methods}
+
+\subsection{What a week's history predicts}
+
+The duration baseline was the mean of the available nights in the previous week. For quality, let $g$ be the number of good nights among $k$ recent ratings and let $p$ be the training sample's good-night rate. I estimated the personal probability as $(g+3p)/(k+3)$. With no recent ratings the estimate equals $p$. With more ratings it gives greater weight to the participant's own experience.
+
+I fitted ridge regression for minutes asleep and logistic regression for the probability of a good night. I filled gaps in optional measurements with training medians and included indicators for missing values. When a week had no ratings, the history features used a neutral rating of 3, a good-night fraction of zero and a rating count of zero.
+
+\subsection{Personal differences}
+
+I expected independent models to work best. Seven hours of sleep may be an unusually long night for someone who averages six hours and a short one for someone who averages nine. Even with similar exercise and stress scores yesterday, the two people bring different histories to tonight's forecast.
+
+I compared a shared model, independent models for each participant and a model with shared slopes and a separate intercept $u_i$ for participant $i$. On night $t$ the last model predicts minutes or log odds~as
+\[
+  \eta_{it} = b + x_{it}^{\top}\beta + u_i .
+\]
+
+I standardized predictors using the training sample, then appended participant indicators multiplied by two. The ridge penalty was 10 and logistic regression used $C=0.2$. One participant's training ratings all belonged to the same class. For that person's independent classifier, I added one observation of each class to the counts before calculating the probability.
+
+\subsection{Probability and interval calibration}
+
+I compared the raw logistic probabilities with Platt scaling, isotonic regression and regularized monotone beta calibration \parencite{kull}. I also fitted a version of Platt scaling with a shared slope and penalized personal intercepts. These intercepts use ratings from the calibration period. The intercepts in the prediction model above use training data.
+
+For target coverage $c$, I sorted the $m$ absolute errors in the PMData calibration sample and took the error at rank $\lceil(m+1)c\rceil$ as the fixed radius $q_{\mathrm{PM}}$. Applying the same rule to a person's $n$ available errors gave $q_{i,t}$. I placed the following radius on either side of the predicted duration.
+\[
+  r_{i,t} = \frac{n}{n+10}\,q_{i,t}
+          + \frac{10}{n+10}\,q_{\mathrm{PM}} .
+\]
+
+With ten personal errors, each quantile gets half the weight. If the required rank exceeds $n$, the model uses the cohort radius alone. The static version retains only calibration errors. The rolling version uses the latest 30 errors available before each forecast, or fewer if necessary. I tested coverage at 50\%, 80\% and 90\%. The dependence between nights and the blending of quantiles preclude assuming exact coverage for each person.
+
+\subsection{Paired comparisons}
+
+I resampled whole participants 5,000 times and calculated paired differences in night-weighted losses. The 95\% percentile intervals condition on the fitted models. Earlier analyses used the same PMData period, so the comparisons are exploratory.
+
+\FloatBarrier
+
+\section{Forecasts for PMData participants}
+
+\subsection{Sleep duration}
+
+The history model with a personal intercept had the lowest mean absolute error (MAE) in Table~\ref{tab:models}. Its error averaged 50.95 minutes, compared with 55.28 minutes for the seven-night mean. The reduction was 4.33 minutes (95\% bootstrap interval 2.17 to 6.60).
+
+\input{models}
+
+Adding a personal intercept to the history model reduced MAE for 11 of the 13 test participants. The average reduction across nights was 1.80 minutes (95\% interval 0.54 to 2.90). The gain varied by person. For P06, MAE fell from 44.07 to 39.34 minutes. For P15 it rose from 50.08 to 52.14 minutes.
+
+The result that surprised me most was the performance of the independent models. With the same full set of inputs, separate regressions gave an MAE of 63.61 minutes, compared with 53.93 for one shared model and 51.96 for shared slopes with personal intercepts. I had underestimated how much information it takes to estimate a different set of slopes for every person.
+
+Participants contributed 28 to 84 training nights each. That may have been too few observations, too short a period to capture longer routines, or both. To separate those explanations, I would compare equal numbers of nights sampled over different spans, then increase the number of observations within each span.
+
+\subsection{Additional measurements}
+
+I expected yesterday's exercise and sleep, together with today's stress, fatigue and mood, to help the model pick up changes in a person's routine. Adding all measurements to the history model with personal intercepts actually raised MAE by 1.01 minutes. The 95\% interval ran from a reduction of 0.68 minutes to an increase of 2.60. That range leaves the value of the extra measurements unresolved.
+
+I removed one group at a time from the full shared model. Removing sleep history raised MAE from 53.93 to 55.17 minutes and the Brier score from 0.1992 to 0.2170. Removing the survey raised MAE to 54.38 minutes but lowered the Brier score to 0.1929. A larger, more varied sample could help establish whether these differences persist across routines.
+
+\subsection{Participants absent from training}
+
+I excluded each test participant from both fitting and calibration in turn, allowing their recent history as input. The full model's quality AUC fell from 0.715 to 0.587. The history model's AUC fell from 0.753 to 0.741. Both still require a prior sleep record, so these results say little about the first evening with an empty history.
+
+\FloatBarrier
+
+\section{Self-rated sleep quality}
+
+I wanted users to know how much confidence to place in a probability. For example, among the 70 forecasts in the middle probability bin after personal calibration, the mean predicted chance of a good night was 48.6\% and the observed frequency was 51.4\%. Figure~\ref{fig:calibration}B compares these quantities across bins \parencite{guo}. The Brier score averages the squared difference between each probability and the observed binary outcome \parencite{gneiting}.
+
+\input{quality}
+
+Personal intercepts reduced the Brier score by 0.0154 relative to Platt scaling (95\% interval 0.0043 to 0.0260). The comparison with the past week's smoothed frequency was much closer. The difference was $-0.0021$ (95\% interval $-0.0095$ to 0.0047), so the simpler estimate remains a plausible choice.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{calibration.png}
+\caption{In A, zero means that observed coverage matched the target. In B, the diagonal marks agreement between predicted and observed frequencies. The open square represents one night.}
+\label{fig:calibration}
+\end{figure}
+
+\subsection{Comparing two nights for the same person}
+
+The pooled AUC of 0.768 compares each of the 55 good nights with each of the 115 other nights. Of the 6,325 pairs, 92.3\% involved two different people. AUC was 0.795 for those pairs and 0.444 for the 484 pairs from the same person.
+
+A personal intercept shifts all of one person's log odds by the same amount. With a positive shared slope, the order of their nights stays the same. This explains why the Brier score improved while within-person AUC stayed at 0.444. Only nine people had both outcomes. Giving those nine equal weight yielded a mean AUC of 0.571. The evidence for identifying which night a person will rate highly remains weak.
+
+\FloatBarrier
+
+\section{Duration intervals in a second cohort}
+
+For the external test, I trained a separate ridge model on PMData using five duration features common to both datasets. These were the last duration, the three- and seven-night means, the seven-night standard deviation and the count of available nights in that week. With coefficients fixed, LifeSnaps MAE was 64.17 minutes, a reduction of 2.20 minutes relative to the seven-night mean (95\% interval 0.94 to 3.61).
+
+\input{transfer}
+
+The fixed interval was 178.4 minutes wide. It covered 85.5\% of PMData nights and 76.7\% of LifeSnaps observations. As errors accumulated for each LifeSnaps participant, rolling shrinkage brought coverage to 80.2\%, an increase of 3.5 percentage points (95\% interval 1.5 to 5.6). Average width increased by 19.8 minutes. The rolling local method achieved similar coverage but used another 12.7 minutes of width.
+
+The interval score adds the width to ten times the distance an observation falls outside an 80\% interval. Lower scores are better. Shrinkage reduced this score by 7.81 minutes relative to the local method (95\% interval 5.64 to 10.36). The difference from the fixed method was less certain at $-4.04$ minutes (95\% interval $-10.13$ to 1.00).
+
+Shrinkage constants of 2, 5, 10, 20 and 50 gave coverage of 80.5\%, 80.3\%, 80.2\%, 79.9\% and 78.6\%, respectively. Average width fell from 206.8 to 186.9 minutes across this range. With the main setting of 10, coverage at the 50\% target was only 47.0\% (Figure~\ref{fig:calibration}A).
+
+\subsection{How wide is useful?}
+
+I would lose trust in a narrow interval that often missed. I would also struggle to plan tomorrow around a forecast of five to nine hours. Both endpoints might be plausible, but they imply very different mornings. My goal for SleepTracker is to keep coverage near 80\% while making the range narrower than the current average of 198.2 minutes.
+
+For a user, an 80\% interval means that intervals constructed this way should contain roughly eight out of ten outcomes over repeated forecasts under comparable conditions. Misses can occur on either side. It would be misleading to tell someone that the remaining 20\% is their chance of sleeping longer than the upper limit.
+
+\FloatBarrier
+
+\section{Discussion}
+
+\subsection{What counts as a useful error?}
+
+An hour is a third of a three-hour night and an eighth of an eight-hour night. I would find that error particularly hard to accept for someone who regularly sleeps only three or four hours. I would aim for a mean absolute error of 30 minutes before relying on the forecast in the app. This is my design target. Users may set a different one.
+
+The best history model still averaged 50.95 minutes of error. In a separate check, 107 of its 269 forecasts (39.8\%) fell within 30 minutes of the observed duration, compared with 91 (33.8\%) for the seven-night mean. Among the 13 test participants, average training durations ranged from 5 hours 55 minutes to 7 hours 30 minutes. Neither extreme in my example was represented. A future evaluation should report absolute and relative errors by habitual sleep duration, defined from prior records.
+
+\subsection{Who is missing from the data?}
+
+The people I most want to reach are those living with persistent insomnia. The current analysis cannot establish how the model performs for them. I would recruit people with and without persistent insomnia across age groups, occupations and shift schedules. I would also compare participants with and without depression and ask about evening routines such as late-night gaming.
+
+Winter in Canada made me curious about daylight. I would collect records in Canada, China, Japan, the United States and Greece across seasons. Within each location, I would record day length, cloud cover and time spent outdoors. Two people in the same city can have very different exposure to daylight. Collecting all these measurements consistently over time is a practical challenge.
+
+\subsection{Testing the effect of a forecast}
+
+My next version would update the forecast as meals, exercise and mood are logged. When the outlook is poor, it could offer an optional suggestion, record whether the user followed it and update the estimate. The next morning, the user could report how they slept. I would keep the original forecast as well as the revision and use later outcomes to update personal calibration.
+
+If someone sleeps eight hours after seeing a five-hour forecast and acting on a suggestion, the original forecast missed by three hours. That night alone cannot tell us whether the suggestion helped. I would compare three randomly assigned groups over time, one with tracking alone, one with forecasts and one with forecasts plus suggestions. Alongside duration and morning ratings, I would ask how worried people felt before bed and whether they felt able to cope after a poor night.
+
+\FloatBarrier
+
+\section{Conclusion}
+
+Learning a personal baseline improved duration estimates. Identifying which nights would feel restful was harder. For me, the test of SleepTracker is whether someone who usually dreads bedtime feels less afraid of a bad night and knows what they can do next. That question remains open.
+
+\clearpage
+\printbibliography[title=References]
+\end{document}
